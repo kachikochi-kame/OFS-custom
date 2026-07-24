@@ -271,6 +271,15 @@ bool OpenFunscripter::Init(int argc, char* argv[])
     webApi = std::make_unique<OFS_WebsocketApi>();
     webApi->Init();
 
+    {
+        preview3D = std::make_unique<OFS_3DPreview>();
+        preview3D->Init();
+    }
+    {
+        patternPreview3D = std::make_unique<OFS_PatternPreview3D>();
+        patternPreview3D->Init();
+    }
+
     chapterMgr = std::make_unique<OFS_ChapterManager>();
 #ifdef WIN32
     OFS_DownloadFfmpeg::FfmpegMissing = !Util::FileExists(Util::FfmpegPath().u8string());
@@ -1588,6 +1597,11 @@ void OpenFunscripter::Step() noexcept
             specialFunctions->ShowFunctionsWindow(&ofsState.showSpecialFunctions);
             undoSystem->ShowUndoRedoHistory(&ofsState.showHistory);
             simulator.ShowSimulator(&ofsState.showSimulator, ActiveFunscript(), player->CurrentTime(), overlayState.SplineMode);
+            if (preview3D) preview3D->DrawImGuiWindow(&ofsState.show3DPreview);
+            if (patternPreview3D) {
+                if (patternPreview3D->WantsShow()) ofsState.showPatternPreview = true;
+                patternPreview3D->DrawImGuiWindow(&ofsState.showPatternPreview);
+            }
 
             if (ShowMetadataEditor) {
                 auto& projectState = LoadedProject->State();
@@ -1714,7 +1728,8 @@ int OpenFunscripter::Run() noexcept
         }
 
         if (SDL_GetTicks() - IdleTimer > 3000) {
-            setIdle(true);
+            bool previewAnimating = patternPreview3D && patternPreview3D->IsAnimating();
+            if (!previewAnimating) setIdle(true);
         }
     }
     return 0;
@@ -2246,19 +2261,21 @@ void OpenFunscripter::ShowMainMenuBar() noexcept
                         });
                     return it != app->LoadedFunscripts().end();
                 };
-                auto addNewShortcut = [this, fileAlreadyLoaded](const char* axisExt) noexcept {
+                auto addScriptForAxis = [this, fileAlreadyLoaded](const char* axisExt) noexcept {
+                    std::string newScriptPath;
+                    {
+                        auto root = Util::PathFromString(
+                            LoadedProject->MakePathAbsolute(LoadedFunscripts()[0]->RelativePath()));
+                        root.replace_extension(Util::Format(".%s.funscript", axisExt));
+                        newScriptPath = root.u8string();
+                    }
+                    if (!fileAlreadyLoaded(newScriptPath)) {
+                        LoadedProject->AddFunscript(newScriptPath);
+                    }
+                };
+                auto addNewShortcut = [addScriptForAxis](const char* axisExt) noexcept {
                     if (ImGui::MenuItem(axisExt)) {
-                        std::string newScriptPath;
-                        {
-                            auto root = Util::PathFromString(
-                                LoadedProject->MakePathAbsolute(LoadedFunscripts()[0]->RelativePath()));
-                            root.replace_extension(Util::Format(".%s.funscript", axisExt));
-                            newScriptPath = root.u8string();
-                        }
-
-                        if (!fileAlreadyLoaded(newScriptPath)) {
-                            LoadedProject->AddFunscript(newScriptPath);
-                        }
+                        addScriptForAxis(axisExt);
                     }
                 };
                 if (ImGui::BeginMenu(TR(ADD_SHORTCUTS))) {
@@ -2266,6 +2283,12 @@ void OpenFunscripter::ShowMainMenuBar() noexcept
                         addNewShortcut(axis);
                     }
                     ImGui::EndMenu();
+                }
+                if (ImGui::MenuItem(TR(ADD_MULTIAXIS))) {
+                    static constexpr const char* multiAxisAxes[] = {"surge", "sway", "twist", "roll", "pitch"};
+                    for (auto axis : multiAxisAxes) {
+                        addScriptForAxis(axis);
+                    }
                 }
                 if (ImGui::MenuItem(TR(ADD_NEW))) {
                     Util::SaveFileDialog(TR(ADD_NEW_FUNSCRIPT), ofsState.lastPath,
@@ -2479,7 +2502,8 @@ void OpenFunscripter::ShowMainMenuBar() noexcept
             if (ImGui::MenuItem(TR(SPECIAL_FUNCTIONS), NULL, &ofsState.showSpecialFunctions)) {}
             if (ImGui::MenuItem(TR(WEBSOCKET_API), NULL, &ofsState.showWsApi)) {}
             if (ImGui::MenuItem(TR(CHAPTERS), NULL, &ofsState.showChapterManager)) {}
-
+            if (preview3D) ImGui::MenuItem(TR(PREVIEW_3D), nullptr, &ofsState.show3DPreview);
+            if (patternPreview3D) ImGui::MenuItem(TR(EXTENSION_3D_PREVIEW), nullptr, &ofsState.showPatternPreview);
 
             ImGui::Separator();
 

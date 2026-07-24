@@ -12,7 +12,7 @@ struct PreferenceState
 {
 	static constexpr auto StateName = "Preferences";
 
-	std::string languageCsv;
+	std::string languageCsv = "jp.csv";
 	std::string fontOverride;
 
 	int32_t defaultFontSize = 18;

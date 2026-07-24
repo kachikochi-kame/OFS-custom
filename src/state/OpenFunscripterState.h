@@ -41,6 +41,8 @@ struct OpenFunscripterState
     bool showSpecialFunctions = false;
     bool showWsApi = false;
     bool showChapterManager = false;
+    bool show3DPreview = false;
+    bool showPatternPreview = false;
 
     inline static OpenFunscripterState& State(uint32_t stateHandle) noexcept
     {
@@ -69,4 +71,6 @@ REFL_TYPE(OpenFunscripterState)
     REFL_FIELD(showSpecialFunctions)
     REFL_FIELD(showWsApi)
     REFL_FIELD(showChapterManager)
+    REFL_FIELD(show3DPreview)
+    REFL_FIELD(showPatternPreview)
 REFL_END

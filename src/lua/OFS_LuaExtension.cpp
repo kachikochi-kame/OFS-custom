@@ -21,7 +21,9 @@ void OFS_LuaExtension::ShowWindow() noexcept
 	ImGui::Begin(NameId.c_str(), &WindowOpen, ImGuiWindowFlags_None);
 	if(!Error.empty())
 	{
-		ImGui::TextWrapped("Error:\n%s", Error.c_str());
+		ImGui::TextUnformatted("Error:");
+		ImGui::InputTextMultiline("##ExtensionError", const_cast<char*>(Error.c_str()), Error.size() + 1,
+			ImVec2(-1.f, 120.f), ImGuiInputTextFlags_ReadOnly);
 		if (ImGui::Button("Try reloading")) {
 			Load();
 		}

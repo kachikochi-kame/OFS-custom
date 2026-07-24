@@ -7,6 +7,7 @@
 #include <memory>
 #include <tuple>
 #include <set>
+#include <string>
 
 struct LuaFunscriptAction
 {
@@ -87,7 +88,10 @@ class LuaFunscript
                 });
         }
 
+        inline std::weak_ptr<Funscript> GetScript() const noexcept { return script; }
+
         void Commit(sol::this_state L) noexcept;
+        bool ApplyActions(sol::this_state L) noexcept;
         bool HasSelection() const noexcept;
         std::vector<lua_Integer> SelectedIndices() const noexcept;
 
@@ -108,8 +112,10 @@ class OFS_ScriptAPI
         static std::unique_ptr<LuaFunscript> Script(lua_Integer idx) noexcept;
         static lua_Integer ActiveIdx() noexcept;
         static bool Undo() noexcept;
+        static void CommitMultiple(sol::table scripts, sol::this_state L) noexcept;
 
         static std::unique_ptr<LuaFunscript> Clipboard() noexcept;
+        static void SetPatternPreview(sol::table data, sol::this_state L) noexcept;
     public:
         OFS_ScriptAPI(sol::usertype<class OFS_ExtensionAPI>& ofs) noexcept;
 };

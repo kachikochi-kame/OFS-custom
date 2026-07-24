@@ -1,4 +1,5 @@
 #include "OFS_LuaImGuiAPI.h"
+#include "OFS_DynamicFontAtlas.h"
 #include "imgui.h"
 #include "imgui_stdlib.h"
 
@@ -6,13 +7,17 @@ OFS_ImGuiAPI::OFS_ImGuiAPI(sol::usertype<class OFS_ExtensionAPI>& ofs) noexcept
 {
     ofs["Text"] = OFS_ImGuiAPI::Text;
     ofs["Button"] = OFS_ImGuiAPI::Button;
-    ofs.set_function("Input", 
+    ofs.set_function("Input",
         sol::overload(
             OFS_ImGuiAPI::InputText,
             OFS_ImGuiAPI::InputNumberWithoutStepSize,
+            OFS_ImGuiAPI::InputNumberWithoutFormat,
             OFS_ImGuiAPI::InputNumber
         )
     );
+    ofs["SetNextItemWidth"] = OFS_ImGuiAPI::SetNextItemWidth;
+    ofs["SetCursorPosX"]   = OFS_ImGuiAPI::SetCursorPosX;
+    ofs["GetCursorPosX"]   = OFS_ImGuiAPI::GetCursorPosX;
 
     ofs.set_function("InputInt", 
         sol::overload(
@@ -87,11 +92,13 @@ void OFS_ImGuiAPI::EndDisabled() noexcept
 
 void OFS_ImGuiAPI::Text(const char* txt) noexcept
 {
+    OFS_DynFontAtlas::AddText(txt);
     ImGui::TextUnformatted(txt);
 }
 
 bool OFS_ImGuiAPI::Button(const char* txt) noexcept
 {
+    OFS_DynFontAtlas::AddText(txt);
     return ImGui::Button(txt);
 }
 
@@ -119,10 +126,25 @@ std::tuple<lua_Integer, bool> OFS_ImGuiAPI::InputInt(const char* txt, lua_Intege
     return std::make_tuple(current, valueChanged);
 }
 
-std::tuple<lua_Number, bool> OFS_ImGuiAPI::InputNumber(const char* txt, lua_Number current, lua_Number stepSize) noexcept
+std::tuple<lua_Number, bool> OFS_ImGuiAPI::InputNumber(const char* txt, lua_Number current, lua_Number stepSize, const char* format) noexcept
 {
-    bool valueChanged = ImGui::InputDouble(txt, &current, stepSize);
+    bool valueChanged = ImGui::InputDouble(txt, &current, stepSize, 0.0, format);
     return std::make_tuple(current, valueChanged);
+}
+
+void OFS_ImGuiAPI::SetNextItemWidth(lua_Number width) noexcept
+{
+    ImGui::SetNextItemWidth((float)width);
+}
+
+void OFS_ImGuiAPI::SetCursorPosX(lua_Number x) noexcept
+{
+    ImGui::SetCursorPosX((float)x);
+}
+
+lua_Number OFS_ImGuiAPI::GetCursorPosX() noexcept
+{
+    return (lua_Number)ImGui::GetCursorPosX();
 }
 
 std::tuple<lua_Number, bool> OFS_ImGuiAPI::SliderNumber(const char* txt, lua_Number current, lua_Number min, lua_Number max) noexcept
@@ -139,12 +161,14 @@ std::tuple<lua_Integer, bool> OFS_ImGuiAPI::SliderInt(const char* txt, lua_Integ
 
 std::tuple<bool, bool> OFS_ImGuiAPI::Checkbox(const char* txt, bool current) noexcept
 {
+    OFS_DynFontAtlas::AddText(txt);
     bool valueChanged = ImGui::Checkbox(txt, &current);
     return std::make_tuple(current, valueChanged);
 }
 
 std::tuple<lua_Integer, bool> OFS_ImGuiAPI::Combo(const char* txt, lua_Integer currentSelection, sol::table items) noexcept
 {
+    OFS_DynFontAtlas::AddText(txt);
     bool valueChanged = false;
     sol::reference currentItem = items.raw_get<sol::reference>(currentSelection);
     auto currentItemStack = sol::stack::push_pop(currentItem);   
@@ -157,6 +181,7 @@ std::tuple<lua_Integer, bool> OFS_ImGuiAPI::Combo(const char* txt, lua_Integer c
                 auto stackItem = sol::stack::push_pop(item);
                 auto itemStr = lua_tostring(items.lua_state(), stackItem.m_index);
                 if(itemStr) {
+                    OFS_DynFontAtlas::AddText(itemStr);
                     if(ImGui::Selectable(itemStr, i == currentSelection)) {
                         currentSelection = i;
                         valueChanged = true;
@@ -190,6 +215,7 @@ void OFS_ImGuiAPI::Separator() noexcept
 void OFS_ImGuiAPI::Tooltip(const char* txt) noexcept
 {
     if(ImGui::IsItemHovered()) {
+        OFS_DynFontAtlas::AddText(txt);
         ImGui::BeginTooltip();
         ImGui::TextUnformatted(txt);
         ImGui::EndTooltip();
@@ -198,5 +224,6 @@ void OFS_ImGuiAPI::Tooltip(const char* txt) noexcept
 
 bool OFS_ImGuiAPI::CollapsingHeader(const char* txt) noexcept
 {
+    OFS_DynFontAtlas::AddText(txt);
     return ImGui::CollapsingHeader(txt, ImGuiTreeNodeFlags_None);
 }
