@@ -418,10 +418,47 @@ public:
 
     static std::string Resource(const std::string& path) noexcept;
 
+    // Checks whether `dir` can actually be written to by the current user, not just
+    // whether it exists. create_directories() succeeding (or the dir already existing)
+    // doesn't guarantee write access, e.g. an admin-created folder under
+    // "Program Files" still isn't writable by a standard user.
+    static bool IsDirWritable(const std::filesystem::path& dir) noexcept
+    {
+        auto testFile = dir / ".ofs_write_test";
+        {
+            std::ofstream f(testFile, std::ios::binary | std::ios::trunc);
+            if (!f.is_open()) return false;
+            f << "test";
+            if (!f.good()) return false;
+        }
+        std::error_code ec;
+        std::filesystem::remove(testFile, ec);
+        return true;
+    }
+
+    // Prefer a portable, exe-relative data folder (so the app + its settings can be
+    // moved/copied as one unit). Falls back to the OS-managed per-user data directory
+    // when the exe-relative folder isn't writable, e.g. when installed under
+    // "Program Files" without admin rights.
+    static std::filesystem::path ResolvePrefpathDir() noexcept
+    {
+        const char* basePath = SDL_GetBasePath();
+        auto exeDir = Util::PathFromString(basePath) / "OFS3_data";
+        std::error_code ec;
+        std::filesystem::create_directories(exeDir, ec);
+        if (!ec && IsDirWritable(exeDir)) {
+            return exeDir;
+        }
+
+        const char* cachedPref = SDL_GetPrefPath("OFS", "OFS3_data");
+        auto prefDir = Util::PathFromString(cachedPref);
+        std::filesystem::create_directories(prefDir, ec);
+        return prefDir;
+    }
+
     static std::string Prefpath(const std::string& path = std::string()) noexcept
     {
-        static const char* cachedPref = SDL_GetPrefPath("OFS", "OFS3_data");
-        static std::filesystem::path prefPath = Util::PathFromString(cachedPref);
+        static std::filesystem::path prefPath = ResolvePrefpathDir();
         if (!path.empty()) {
             std::filesystem::path rel = Util::PathFromString(path);
             rel.make_preferred();
@@ -432,8 +469,7 @@ public:
 
     static std::string PrefpathOFP(const std::string& path) noexcept
     {
-        static const char* cachedPref = SDL_GetPrefPath("OFS", "OFP_data");
-        static std::filesystem::path prefPath = Util::PathFromString(cachedPref);
+        static std::filesystem::path prefPath = ResolvePrefpathDir();
         std::filesystem::path rel = Util::PathFromString(path);
         rel.make_preferred();
         return (prefPath / rel).u8string();

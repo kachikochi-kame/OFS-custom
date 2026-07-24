@@ -3,6 +3,62 @@
 #include "imgui.h"
 #include "imgui_stdlib.h"
 
+#include <vector>
+
+namespace {
+    // One colored run of text within a single ofs.ComboColored item.
+    struct ComboColoredSegment {
+        std::string Text;
+        bool HasColor = false;
+        ImVec4 Color{};
+    };
+
+    std::vector<ComboColoredSegment> ParseComboColoredItem(sol::table itemTable) noexcept
+    {
+        std::vector<ComboColoredSegment> segments;
+        int size = itemTable.size();
+        segments.reserve(size);
+        for (int i = 1; i <= size; i += 1) {
+            sol::optional<sol::table> segTable = itemTable[i];
+            if (!segTable) continue;
+
+            ComboColoredSegment seg;
+            sol::optional<std::string> text = (*segTable)["text"];
+            seg.Text = text.value_or("");
+
+            sol::optional<sol::table> color = (*segTable)["color"];
+            if (color) {
+                seg.HasColor = true;
+                seg.Color.x = (*color).get_or("r", 1.0f);
+                seg.Color.y = (*color).get_or("g", 1.0f);
+                seg.Color.z = (*color).get_or("b", 1.0f);
+                seg.Color.w = (*color).get_or("a", 1.0f);
+            }
+            segments.emplace_back(std::move(seg));
+        }
+        return segments;
+    }
+
+    // Draws colored text segments back to back onto drawList, starting at rect.Min, clipped to rect.
+    // Bypasses ImGui's cursor/layout system entirely so it can be safely overlaid on top of an
+    // already laid out widget (a Selectable, or the closed ofs.ComboColored preview box) regardless
+    // of which window is currently "active" (relevant because opening a combo popup switches the
+    // active window mid-call).
+    void DrawComboColoredSegments(ImDrawList* drawList, const std::vector<ComboColoredSegment>& segments, ImVec2 clipMin, ImVec2 clipMax) noexcept
+    {
+        drawList->PushClipRect(clipMin, clipMax, true);
+        ImVec2 pos = clipMin;
+        ImU32 defaultColor = ImGui::GetColorU32(ImGuiCol_Text);
+        for (auto& seg : segments) {
+            OFS_DynFontAtlas::AddText(seg.Text);
+            ImU32 col = seg.HasColor ? ImGui::ColorConvertFloat4ToU32(seg.Color) : defaultColor;
+            drawList->AddText(pos, col, seg.Text.c_str());
+            pos.x += ImGui::CalcTextSize(seg.Text.c_str()).x;
+        }
+        drawList->PopClipRect();
+    }
+}
+
 OFS_ImGuiAPI::OFS_ImGuiAPI(sol::usertype<class OFS_ExtensionAPI>& ofs) noexcept
 {
     ofs["Text"] = OFS_ImGuiAPI::Text;
@@ -44,6 +100,7 @@ OFS_ImGuiAPI::OFS_ImGuiAPI(sol::usertype<class OFS_ExtensionAPI>& ofs) noexcept
 
     ofs["Checkbox"] = OFS_ImGuiAPI::Checkbox;
     ofs["Combo"] = OFS_ImGuiAPI::Combo;
+    ofs["ComboColored"] = OFS_ImGuiAPI::ComboColored;
     ofs["SameLine"] = OFS_ImGuiAPI::SameLine;
     ofs["Separator"] = OFS_ImGuiAPI::Separator;
     ofs["NewLine"] = OFS_ImGuiAPI::NewLine;
@@ -175,6 +232,7 @@ std::tuple<lua_Integer, bool> OFS_ImGuiAPI::Combo(const char* txt, lua_Integer c
     auto currentItemStr = lua_tostring(items.lua_state(), currentItemStack.m_index);
 
     if(currentItemStr) {
+        OFS_DynFontAtlas::AddText(currentItemStr);
         if(ImGui::BeginCombo(txt, currentItemStr)) {
             for(int i=1, size=items.size(); i <= size; i += 1) {
                 sol::reference item = items[i];
@@ -194,6 +252,55 @@ std::tuple<lua_Integer, bool> OFS_ImGuiAPI::Combo(const char* txt, lua_Integer c
     else {
         luaL_error(items.lua_state(), "Something went wrong in ofs.Combo");
     }
+    return std::make_tuple(currentSelection, valueChanged);
+}
+
+std::tuple<lua_Integer, bool> OFS_ImGuiAPI::ComboColored(const char* txt, lua_Integer currentSelection, sol::table items) noexcept
+{
+    OFS_DynFontAtlas::AddText(txt);
+    bool valueChanged = false;
+
+    sol::optional<sol::table> currentItem = items[currentSelection];
+    if (!currentItem) {
+        luaL_error(items.lua_state(), "Something went wrong in ofs.ComboColored");
+        return std::make_tuple(currentSelection, valueChanged);
+    }
+    auto currentSegments = ParseComboColoredItem(*currentItem);
+
+    // Captured before BeginCombo, because opening the popup makes it (not this window) "current".
+    ImDrawList* parentDrawList = ImGui::GetWindowDrawList();
+
+    bool comboOpen = ImGui::BeginCombo(txt, "");
+    {
+        ImVec2 comboMin = ImGui::GetItemRectMin();
+        ImVec2 comboMax = ImGui::GetItemRectMax();
+        auto& style = ImGui::GetStyle();
+        float arrowWidth = ImGui::GetFrameHeight();
+        ImVec2 textMin(comboMin.x + style.FramePadding.x, comboMin.y + style.FramePadding.y);
+        ImVec2 textMax(comboMax.x - arrowWidth, comboMax.y - style.FramePadding.y);
+        DrawComboColoredSegments(parentDrawList, currentSegments, textMin, textMax);
+    }
+
+    if (comboOpen) {
+        for (int i = 1, size = items.size(); i <= size; i += 1) {
+            sol::optional<sol::table> itemTable = items[i];
+            if (!itemTable) continue;
+            auto segments = ParseComboColoredItem(*itemTable);
+
+            ImGui::PushID(i);
+            bool isSelected = (i == currentSelection);
+            bool clicked = ImGui::Selectable("##OFS_ComboColoredItem", isSelected);
+            DrawComboColoredSegments(ImGui::GetWindowDrawList(), segments, ImGui::GetItemRectMin(), ImGui::GetItemRectMax());
+            ImGui::PopID();
+
+            if (clicked) {
+                currentSelection = i;
+                valueChanged = true;
+            }
+        }
+        ImGui::EndCombo();
+    }
+
     return std::make_tuple(currentSelection, valueChanged);
 }
 

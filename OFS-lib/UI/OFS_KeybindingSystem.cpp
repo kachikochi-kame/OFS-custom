@@ -12,12 +12,14 @@ static constexpr std::array<ImGuiKey, 12> ModifierKeys
     ImGuiKey_ReservedForModCtrl, ImGuiKey_ReservedForModShift, ImGuiKey_ReservedForModAlt, ImGuiKey_ReservedForModSuper
 };
 
-static std::array<uint64_t, 4> DissallowedTriggers = 
+static std::array<uint64_t, 6> DissallowedTriggers =
 {
     OFS_ActionTrigger{ ImGuiKey_None, ImGuiKey_MouseLeft }.Hash(),
     OFS_ActionTrigger{ ImGuiKey_None, ImGuiKey_MouseRight }.Hash(),
     OFS_ActionTrigger{ ImGuiKey_None, ImGuiKey_MouseMiddle }.Hash(),
     OFS_ActionTrigger{ ImGuiKey_None, ImGuiKey_Escape }.Hash(),
+    OFS_ActionTrigger{ ImGuiKey_None, ImGuiKey_MouseWheelY }.Hash(),
+    OFS_ActionTrigger{ ImGuiKey_None, ImGuiKey_MouseWheelX }.Hash(),
 };
 
 inline static bool isAllowedTrigger(const OFS_ActionTrigger& trigger) noexcept
@@ -108,11 +110,14 @@ void OFS_KeybindingSystem::ProcessKeybindings() noexcept
         if((trigger.Mod & ImGuiMod_Mask_) != io.KeyMods)
             continue;
 
-        if(trigger.Key != ImGuiKey_None)
-        {
-            if(!ImGui::IsKeyPressed(trigger.ImKey(), trigger.ShouldRepeat))
-                continue;
-        }
+        if(trigger.Key == ImGuiKey_None)
+            continue;
+
+        if(!isAllowedTrigger(trigger))
+            continue;
+
+        if(!ImGui::IsKeyPressed(trigger.ImKey(), trigger.ShouldRepeat))
+            continue;
 
         // Only trigger actions when NavMode is disabled
         if(ImGui::IsGamepadKey(trigger.ImKey()) && (io.ConfigFlags & ImGuiConfigFlags_NavEnableGamepad))

@@ -62,7 +62,8 @@ When an Extension gets enabled it gets it's own Lua VM seperate from other exten
 | `clamp(val, min, max)`| Number, Number, Number | Number | Clamps a value.<br/>This is a Lua function which I placed in global scope. |
 | `ofs.Bind(functionName, description)` |String, String| nil | Will create a "Dynamic" key binding.<br/>Must be called from within `init()`.<br/>Bindings will always run in another thread. |
 | `ofs.Task(functionName)` | String | nil |Will run a function in another thread. Use cautiously. |
-| `ofs.ExtensionDir()` | None | String | Path to extension directory. |
+| `ofs.ExtensionDir()` | None | String | Path to the extensions folder. No trailing path separator. |
+| `ofs.CurrentExtensionDir()` | None | String | Path to the calling extension's own directory. No trailing path separator. |
 
 
 # Video player API
@@ -217,6 +218,7 @@ end
 | `newValue, valueChanged = ofs.Slider(txt, value, min, max)` | String, Number, Number, Number | Number, bool | Creates a slider. |
 | `newValue, valueChanged = ofs.Checkbox(txt, value)` | String, Number, Number, Number | Number, bool | Creates a slider. |
 | `selectionNumber, selectionChanged = ofs.Combo(txt, selectionNumber, comboItems)` | String, Number, Array of Strings | Number, bool | Creates a combo box. |
+| `selectionNumber, selectionChanged = ofs.ComboColored(txt, selectionNumber, comboItems)` | String, Number, Array of Array of `{text=String, color=[optional {r,g,b,a}]}` | Number, bool | Creates a combo box whose items are made of colored text segments.<br/>Each item is an array of segments, e.g. `{ {text="Roll", color={r=1,g=0,b=0,a=1}}, {text=" (main)"} }`.<br/>`color` is optional (r/g/b/a in the 0-1 range); segments without it use the default text color. |
 | `ofs.SameLine()` | None | nil | Can be used to put things on the same line.<br/> For example if you want two buttons next two each other. |
 | `ofs.Separator()` | None | nil | Inserts a separator. |
 | `ofs.Spacing()` | None | nil | Controls after this will be a bit further spaced away. |

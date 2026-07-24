@@ -133,8 +133,9 @@ bool OFS_LuaExtension::Load() noexcept
 
 	api = std::make_unique<OFS_ExtensionAPI>(ofs);
 
+	ofs["ExtensionDir"] = []() noexcept -> std::string { return Util::Prefpath(OFS_LuaExtensions::ExtensionDir); };
 	// FIXME: if the extension gets relocated this breaks horribly
-	ofs["ExtensionDir"] = [this]() noexcept { return this->Directory.c_str(); };
+	ofs["CurrentExtensionDir"] = [this]() noexcept -> std::string { return this->Directory; };
 	L[OFS_LuaExtensions::GlobalExtensionPtr] = this;
 
 #ifndef NDEBUG

@@ -48,6 +48,7 @@ class OFS_ImGuiAPI
 
     static std::tuple<bool, bool> Checkbox(const char* txt, bool current) noexcept;
     static std::tuple<lua_Integer, bool> Combo(const char* txt, lua_Integer currentSelection, sol::table items) noexcept;
+    static std::tuple<lua_Integer, bool> ComboColored(const char* txt, lua_Integer currentSelection, sol::table items) noexcept;
     static bool CollapsingHeader(const char* txt) noexcept;
 
     public:
