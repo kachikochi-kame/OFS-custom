@@ -315,6 +315,7 @@ ADD_NEW,Add new,Add new
 ADD_NEW_FUNSCRIPT,Add new funscript,Add new funscript
 ADD_EXISTING,Add existing,Add existing
 ADD_EXISTING_FUNSCRIPTS,Add existing funscripts,Add existing funscripts
+ADD_MULTIAXIS,Add MultiAxis (surge/sway/twist/roll/pitch),Add MultiAxis (surge/sway/twist/roll/pitch)
 REMOVE_SCRIPT_CONFIRM_MSG,"If the script wasn’t previously exported, this can’t be reverted.
 Continue?","If the script wasn’t previously exported, this can’t be reverted.
 Continue?"
@@ -529,6 +530,12 @@ ADD_NEW_BOOKMARK,Add bookmark,Add bookmark
 SET_CHAPTER_SIZE,Set size,Set size
 SAVE_HEATMAP_WITH_CHAPTERS,Save heatmap with chapters,Save heatmap with chapters
 CHAPTERS,Chapters,Chapters
+PREVIEW_3D,3D Preview,3D Preview
+EXTENSION_3D_PREVIEW,Extension用3DPreview,Extension用3DPreview
+PATTERN_PREVIEW_NO_DATA,No pattern data,No pattern data
+PATTERN_PREVIEW_HINT,Send pattern data from an extension to preview it,Send pattern data from an extension to preview it
+PATTERN_PREVIEW_BOUNDS_FRAME,Bounds frame,Bounds frame
+PATTERN_PREVIEW_TIME_FMT,%.2f / %.2f sec,%.2f / %.2f sec
 CHAPTER,Chapter,Chapter
 BEGIN,Begin,Begin
 CHAPTER_BINDING_GROUP,Chapters,Chapters

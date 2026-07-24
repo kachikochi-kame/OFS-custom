@@ -13,7 +13,11 @@ option(OFS_AVX OFF)
 
 if(WIN32)
     set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-    if(OFS_AVX) 
+    # MSVC misreads UTF-8 sources as the system codepage (e.g. Shift-JIS on a
+    # Japanese locale) without this, causing C4819 warnings and mangled string
+    # literals.
+    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /utf-8")
+    if(OFS_AVX)
         message("OFS AVX ENABLED")
         set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} /arch:AVX")
     endif()

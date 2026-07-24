@@ -25,7 +25,10 @@ LuaDox/html
 emscripten
 lib/glad2_ogl_3_3
 lib/glad2_debug
+lib/*
 coi-serviceworker.min.js
 .vscode/c_cpp_properties.json
 lib/opencv
 clang-fmt.txt
+7zr.exe
+tool.md

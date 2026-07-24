@@ -33,6 +33,9 @@ set(OPEN_FUNSCRIPTER_SOURCES
   "lua/api/OFS_LuaImGuiAPI.cpp"
   "lua/api/OFS_LuaScriptAPI.cpp"
   "lua/api/OFS_LuaProcessAPI.cpp"
+  "UI/OFS_3DPreviewScene.cpp"
+  "UI/OFS_3DPreview.cpp"
+  "UI/OFS_PatternPreview3D.cpp"
 )
 
 if(WIN32)
@@ -71,8 +74,8 @@ target_link_libraries(${PROJECT_NAME} PUBLIC
 if(WIN32)
   # download mpv binaries
   if (NOT EXISTS "${CMAKE_BINARY_DIR}/mpv-2.dll")
-    file(DOWNLOAD "https://www.7-zip.org/a/7zr.exe" "7zr.exe" SHOW_PROGRESS)
-    file(DOWNLOAD "https://sourceforge.net/projects/mpv-player-windows/files/libmpv/mpv-dev-x86_64-v3-20220925-git-56e24d5.7z/download" "mpv-dev.7z" SHOW_PROGRESS)
+    file(DOWNLOAD "https://www.7-zip.org/a/7zr.exe" "${CMAKE_BINARY_DIR}/7zr.exe" SHOW_PROGRESS)
+    file(DOWNLOAD "https://sourceforge.net/projects/mpv-player-windows/files/libmpv/mpv-dev-x86_64-v3-20220925-git-56e24d5.7z/download" "${CMAKE_BINARY_DIR}/mpv-dev.7z" SHOW_PROGRESS)
     add_custom_command(TARGET ${PROJECT_NAME} PRE_BUILD
         COMMAND "${CMAKE_BINARY_DIR}/7zr.exe" "x" "-y" "mpv-dev.7z" "mpv-2.dll" 
         WORKING_DIRECTORY "${CMAKE_BINARY_DIR}"

@@ -10,12 +10,17 @@ namespace OFS {
 	{
 		ImGuiTextBuffer     Buf;
 		ImGuiTextFilter     Filter;
-		ImVector<int>       LineOffsets; // Index to lines offset. We maintain this with AddLog() calls.
-		bool                AutoScroll;  // Keep scrolling if already at the bottom.
+		ImVector<int>       LineOffsets;
+		bool                AutoScroll;
+		std::string         DisplayBuf;
+		bool                needsRebuild;
+		bool                needsScrollToEnd;
 
 		AppLog() noexcept
 		{
 			AutoScroll = true;
+			needsRebuild = false;
+			needsScrollToEnd = false;
 			Clear();
 		}
 
@@ -24,6 +29,9 @@ namespace OFS {
 			Buf.clear();
 			LineOffsets.clear();
 			LineOffsets.push_back(0);
+			DisplayBuf.clear();
+			needsRebuild = true;
+			needsScrollToEnd = false;
 		}
 
 		inline int LogSizeBytes() const noexcept
@@ -46,6 +54,40 @@ namespace OFS {
 			for (int new_size = Buf.size(); old_size < new_size; old_size++)
 				if (Buf[old_size] == '\n')
 					LineOffsets.push_back(old_size + 1);
+			needsRebuild = true;
+			needsScrollToEnd = true;
+		}
+
+		static int ScrollToEndCallback(ImGuiInputTextCallbackData* data) noexcept
+		{
+			AppLog* log = (AppLog*)data->UserData;
+			if (log->AutoScroll && log->needsScrollToEnd) {
+				data->CursorPos = data->BufTextLen;
+				data->SelectionStart = data->SelectionEnd = data->BufTextLen;
+				log->needsScrollToEnd = false;
+			}
+			return 0;
+		}
+
+		void BuildDisplayBuf() noexcept
+		{
+			DisplayBuf.clear();
+			const char* buf = Buf.begin();
+			const char* buf_end = Buf.end();
+			if (Filter.IsActive()) {
+				for (int line_no = 0; line_no < LineOffsets.Size; line_no++) {
+					const char* line_start = buf + LineOffsets[line_no];
+					const char* line_end = (line_no + 1 < LineOffsets.Size) ? (buf + LineOffsets[line_no + 1] - 1) : buf_end;
+					if (Filter.PassFilter(line_start, line_end)) {
+						DisplayBuf.append(line_start, line_end);
+						DisplayBuf += '\n';
+					}
+				}
+			}
+			else {
+				DisplayBuf.assign(buf, buf_end);
+			}
+			needsRebuild = false;
 		}
 
 		void Draw(const char* title, bool* p_open = NULL) noexcept
@@ -55,62 +97,39 @@ namespace OFS {
 				return;
 			}
 
-			// Options menu
 			if (ImGui::BeginPopup(TR_ID("OPTIONS", Tr::OPTIONS))) {
 				ImGui::Checkbox(TR(AUTO_SCROLL), &AutoScroll);
 				ImGui::EndPopup();
 			}
 
-			// Main window
 			if (ImGui::Button(TR(OPTIONS)))
 				ImGui::OpenPopup(TR_ID("OPTIONS", Tr::OPTIONS));
 			ImGui::SameLine();
-			bool clear = ImGui::Button(TR(CLEAR));
+			if (ImGui::Button(TR(CLEAR)))
+				Clear();
 			ImGui::SameLine();
-			bool copy = ImGui::Button(TR(COPY));
+			if (ImGui::Button(TR(COPY)))
+				ImGui::SetClipboardText(DisplayBuf.c_str());
 			ImGui::SameLine();
-			Filter.Draw(TR(FILTER), -100.0f);
+			if (Filter.Draw(TR(FILTER), -100.0f))
+				needsRebuild = true;
 
 			ImGui::Text("%s: %s", TR(USED), Util::FormatBytes(LogSizeBytes()));
 			ImGui::SameLine();
 			ImGui::Text("%s: %s", TR(ALLOCATED), Util::FormatBytes(AllocatedSizeBytes()));
 			ImGui::Separator();
-			ImGui::BeginChild("scrolling", ImVec2(0, 0), false, ImGuiWindowFlags_HorizontalScrollbar);
 
-			if (clear)
-				Clear();
-			if (copy)
-				ImGui::LogToClipboard();
+			if (needsRebuild)
+				BuildDisplayBuf();
 
-			ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 0));
-			const char* buf = Buf.begin();
-			const char* buf_end = Buf.end();
-			if (Filter.IsActive()) {
-				for (int line_no = 0; line_no < LineOffsets.Size; line_no++) {
-					const char* line_start = buf + LineOffsets[line_no];
-					const char* line_end = (line_no + 1 < LineOffsets.Size) ? (buf + LineOffsets[line_no + 1] - 1) : buf_end;
-					if (Filter.PassFilter(line_start, line_end))
-						ImGui::TextUnformatted(line_start, line_end);
-				}
-			}
-			else {
-				ImGuiListClipper clipper;
-				clipper.Begin(LineOffsets.Size);
-				while (clipper.Step()) {
-					for (int line_no = clipper.DisplayStart; line_no < clipper.DisplayEnd; line_no++) {
-						const char* line_start = buf + LineOffsets[line_no];
-						const char* line_end = (line_no + 1 < LineOffsets.Size) ? (buf + LineOffsets[line_no + 1] - 1) : buf_end;
-						ImGui::TextUnformatted(line_start, line_end);
-					}
-				}
-				clipper.End();
-			}
-			ImGui::PopStyleVar();
+			ImGuiInputTextFlags flags = ImGuiInputTextFlags_ReadOnly | ImGuiInputTextFlags_CallbackAlways;
+			ImGui::InputTextMultiline("##log",
+				DisplayBuf.data(), DisplayBuf.size() + 1,
+				ImVec2(-1.f, -1.f),
+				flags,
+				ScrollToEndCallback,
+				this);
 
-			if (AutoScroll && ImGui::GetScrollY() >= ImGui::GetScrollMaxY())
-				ImGui::SetScrollHereY(1.0f);
-
-			ImGui::EndChild();
 			ImGui::End();
 		}
 	};

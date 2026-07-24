@@ -1,6 +1,7 @@
 #include "OFS_LuaExtensionAPI.h"
 #include "OFS_Util.h"
 #include "OFS_LuaExtensions.h"
+#include "OFS_DynamicFontAtlas.h"
 
 #include <sstream>
 
@@ -30,6 +31,7 @@ static int LuaPrint(sol::variadic_args va) noexcept
 	}
 	logMsg << '\n';
 	auto finalMsg = logMsg.str();
+	OFS_DynFontAtlas::AddText(finalMsg);
 	OFS_LuaExtensions::ExtensionLogBuffer.AddLog(finalMsg.c_str());
 	return 0;
 }

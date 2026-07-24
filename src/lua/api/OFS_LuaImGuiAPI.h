@@ -33,15 +33,22 @@ class OFS_ImGuiAPI
     { return InputInt(txt, current, 1); }
     static std::tuple<lua_Integer, bool> InputInt(const char* txt, lua_Integer current, lua_Integer stepSize) noexcept;
 
-    static std::tuple<lua_Number, bool> InputNumberWithoutStepSize(const char* txt, lua_Number current) noexcept 
-    { return InputNumber(txt, current, 0.0); }
-    static std::tuple<lua_Number, bool> InputNumber(const char* txt, lua_Number current, lua_Number stepSize) noexcept;
+    static std::tuple<lua_Number, bool> InputNumberWithoutStepSize(const char* txt, lua_Number current) noexcept
+    { return InputNumber(txt, current, 0.0, "%.6g"); }
+    static std::tuple<lua_Number, bool> InputNumberWithoutFormat(const char* txt, lua_Number current, lua_Number stepSize) noexcept
+    { return InputNumber(txt, current, stepSize, "%.6g"); }
+    static std::tuple<lua_Number, bool> InputNumber(const char* txt, lua_Number current, lua_Number stepSize, const char* format) noexcept;
+
+    static void SetNextItemWidth(lua_Number width) noexcept;
+    static void SetCursorPosX(lua_Number x) noexcept;
+    static lua_Number GetCursorPosX() noexcept;
 
     static std::tuple<lua_Number, bool> SliderNumber(const char* txt, lua_Number current, lua_Number min, lua_Number max) noexcept;
     static std::tuple<lua_Integer, bool> SliderInt(const char* txt, lua_Integer current, lua_Integer min, lua_Integer max) noexcept;
 
     static std::tuple<bool, bool> Checkbox(const char* txt, bool current) noexcept;
     static std::tuple<lua_Integer, bool> Combo(const char* txt, lua_Integer currentSelection, sol::table items) noexcept;
+    static std::tuple<lua_Integer, bool> ComboColored(const char* txt, lua_Integer currentSelection, sol::table items) noexcept;
     static bool CollapsingHeader(const char* txt) noexcept;
 
     public:

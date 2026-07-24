@@ -23,9 +23,15 @@ function clamp(val, min, max) end
 -- @treturn number Version
 function ofs.Version() end
 
---- Get the extension directory path
+--- Get the extensions folder path
+-- No trailing path separator.
 -- @treturn string Path
 function ofs.ExtensionDir() end
+
+--- Get the calling extension's own directory path
+-- No trailing path separator.
+-- @treturn string Path
+function ofs.CurrentExtensionDir() end
 
 --- Get the currently loaded script count
 -- @treturn number Count
@@ -152,6 +158,22 @@ function ofs.Checkbox(txt, checked) end
 -- @treturn number currentIdx
 -- @treturn bool selectionChanged
 function ofs.Combo(txt, currentIdx, items) end
+
+--- Create a combobox whose items are made of colored text segments.
+-- Each item is an array of segments: {text=string, color=[optional {r,g,b,a}]}.
+-- color components are in the 0-1 range; segments without color use the default text color.
+-- @example
+--   items = {
+--     { {text="Roll", color={r=1,g=0,b=0,a=1}} },
+--     { {text="Pitch", color={r=0,g=1,b=0,a=1}}, {text=" (default)"} },
+--   }
+--   idx, changed = ofs.ComboColored("Axis", idx, items)
+-- @tparam string txt
+-- @tparam number currentIdx
+-- @tparam table[] items
+-- @treturn number currentIdx
+-- @treturn bool selectionChanged
+function ofs.ComboColored(txt, currentIdx, items) end
 
 --- Create a collapsable header
 -- @example

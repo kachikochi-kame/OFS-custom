@@ -26,6 +26,9 @@
 #include <memory>
 #include <chrono>
 
+#include "UI/OFS_3DPreview.h"
+#include "UI/OFS_PatternPreview3D.h"
+
 enum OFS_Status : uint8_t {
     OFS_None = 0x0,
     OFS_ShouldExit = 0x1,
@@ -155,6 +158,9 @@ public:
     std::unique_ptr<OFS_ChapterManager> chapterMgr;
 
     std::unique_ptr<OFS_Project> LoadedProject;
+
+    std::unique_ptr<OFS_3DPreview> preview3D;
+    std::unique_ptr<OFS_PatternPreview3D> patternPreview3D;
 
     bool Init(int argc, char* argv[]);
     int Run() noexcept;

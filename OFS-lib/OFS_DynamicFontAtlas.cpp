@@ -78,6 +78,25 @@ static ImFont* AddFontFromFile(OFS_DynFontAtlas* builder, const char* path, floa
     return nullptr;
 }
 
+// ImFontAtlas::GetGlyphRangesJapanese() only covers Kana/Kanji/half-width forms, not the
+// Miscellaneous Symbols block (0x2600-0x26FF, e.g. U+2605 BLACK STAR) which NotoSansCJK does contain.
+static const ImVector<ImWchar>& GetNotoSansCJKRanges() noexcept
+{
+    static ImVector<ImWchar> ranges;
+    if (ranges.empty()) {
+        ImFontGlyphRangesBuilder rangesBuilder;
+        rangesBuilder.AddRanges(ImGui::GetIO().Fonts->GetGlyphRangesJapanese());
+        static const ImWchar miscSymbolRanges[] = {
+            0x2600, 0x26FF, // Miscellaneous Symbols
+            0x2700, 0x27BF, // Dingbats
+            0,
+        };
+        rangesBuilder.AddRanges(miscSymbolRanges);
+        rangesBuilder.BuildRanges(&ranges);
+    }
+    return ranges;
+}
+
 void OFS_DynFontAtlas::RebuildFont(float fontSize) noexcept
 {
     OFS_PROFILE(__FUNCTION__);
@@ -128,11 +147,36 @@ void OFS_DynFontAtlas::RebuildFont(float fontSize) noexcept
         }
         {
             OFS_PROFILE("Load NotoSansCJK");
-            font = AddFontFromFile(ptr, notoCJK.c_str(), fontSize, true);
+            ptr->config.MergeMode = true;
+            font = io.Fonts->AddFontFromFileTTF(notoCJK.c_str(), fontSize, &ptr->config, GetNotoSansCJKRanges().Data);
             if (!font) {
                 LOGF_ERROR("Failed to load \"%s\"", notoCJK.c_str());
             }
         }
+#if defined(_WIN32)
+        {
+            // NotoSansCJK does not contain glyphs for these Misc Symbols/Dingbats codepoints
+            // (verified via cmap inspection), so fall back to the Windows-bundled Segoe UI Symbol
+            // font just for the specific codepoints missing from NotoSansCJK. Loading is best-effort:
+            // if the font isn't present the glyphs simply stay tofu, same as before this fallback existed.
+            OFS_PROFILE("Load Segoe UI Symbol fallback");
+            static const ImWchar missingSymbolRanges[] = {
+                0x26A1, 0x26A1, // U+26A1 HIGH VOLTAGE SIGN
+                0x2620, 0x2620, // U+2620 SKULL AND CROSSBONES
+                0x2622, 0x2622, // U+2622 RADIOACTIVE SIGN
+                0x2714, 0x2714, // U+2714 HEAVY CHECK MARK
+                0x274C, 0x274C, // U+274C CROSS MARK
+                0x2728, 0x2728, // U+2728 SPARKLES
+                0,
+            };
+            const char* seguisym = "C:\\Windows\\Fonts\\seguisym.ttf";
+            ptr->config.MergeMode = true;
+            font = io.Fonts->AddFontFromFileTTF(seguisym, fontSize, &ptr->config, missingSymbolRanges);
+            if (!font) {
+                LOGF_ERROR("Failed to load \"%s\"", seguisym);
+            }
+        }
+#endif
         {
             OFS_PROFILE("Load main font (2x)");
             font = AddFontFromFile(ptr, mainFont.c_str(), fontSize * 2.f, false);
